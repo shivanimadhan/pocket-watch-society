@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { getMood } from "@/lib/mood"
 
-export function Clock() {
+export function Status() {
     const [now, setNow] = useState<Date | null>(null);
     useEffect(() => {
         setTimeout(() => { setNow(new Date()); }, 0);

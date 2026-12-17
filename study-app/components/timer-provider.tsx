@@ -3,13 +3,14 @@
 import { createContext, useContext, useState, useEffect } from "react"
 
 
-const FOCUS_MS = 10 * 1000
-const REST_MS = 5 * 1000
+const FOCUS_MS = 2 * 60 * 60 * 1000
+const REST_MS = 15 * 60 * 1000
 
 type Status = "idle" | "focus" | "paused" | "break"
 type FocusTimerContextValue = {
     status: Status,
     remaining: number,
+    studiedToday: number,
     overtime: number,
     isOvertime: boolean,
     isBreakOver: boolean,
@@ -27,17 +28,30 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
     const [pausedRem, setPausedRem] = useState<number | null>(null);
     const [now, setNow] = useState<number>(0);
     const [status, setStatus] = useState<Status>("idle");
+    const [studiedMs, setStudiedMs] = useState<number>(0);
+    const [focusStartedAt, setFocusStartedAt] = useState<number | null>(null);
+
+    function endFocusStretch () 
+    {
+        if (focusStartedAt !== null)
+        {
+            setStudiedMs( prev => prev + (Date.now() - focusStartedAt) );
+            setFocusStartedAt( null );
+        }
+    }
 
     function handleStart () {
         setEndTime( Date.now() + FOCUS_MS );
         setNow( Date.now() );
         setStatus( "focus" );
+        setFocusStartedAt( Date.now() );
     }
 
     function handleBreak () {
         setEndTime( Date.now() + REST_MS );
         setNow( Date.now() );
         setStatus( "break" );
+        endFocusStretch();
     }
 
     function handlePause () {
@@ -46,11 +60,13 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
             setEndTime ( null );
             setStatus( "paused" );
         }
+        endFocusStretch();
     }
 
     function handleResume () {
        if (pausedRem !== null) { 
             setNow ( Date.now() );
+            setFocusStartedAt( Date.now() );
             setEndTime ( Date.now() + pausedRem ); 
             setPausedRem ( null );
             setStatus( "focus" );
@@ -61,6 +77,7 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
         setEndTime( null );
         setPausedRem( null );
         setStatus( "idle" );
+        endFocusStretch();
     }
 
     useEffect(() => {
@@ -70,6 +87,7 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
     }, [endTime]);
 
     let remaining: number;
+    let studiedToday: number;
     const isOvertime = status === "focus" && endTime !== null && now > endTime;
     const overtime = isOvertime ? (now - (endTime ?? 0)) : 0;
     const isBreakOver = status === "break" && endTime !== null && now >= endTime
@@ -77,22 +95,27 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
     switch (status) {
         case "idle":
             remaining = FOCUS_MS;
+            studiedToday = studiedMs;
             break;
         case "focus":
             remaining = Math.max(0, (endTime ?? 0) - now);
+            studiedToday = studiedMs + (now - (focusStartedAt ?? 0));
             break;
         case "break":
             remaining = Math.max(0, (endTime ?? 0) - now);
+            studiedToday = studiedMs;
             break;
         case "paused":
             remaining = pausedRem ?? 0;
+            studiedToday = studiedMs;
             break;
         default:
             remaining = 0;
+            studiedToday = studiedMs;
     }
 
     return (
-        <TimerContext.Provider value={{ status, remaining, overtime, isOvertime, isBreakOver, handleStart, handlePause, handleResume, handleBreak, handleStop}}>
+        <TimerContext.Provider value={{ status, remaining, studiedToday, overtime, isOvertime, isBreakOver, handleStart, handlePause, handleResume, handleBreak, handleStop}}>
             {children}
         </TimerContext.Provider>
     );
