@@ -26,7 +26,7 @@ export default function Home() {
                 <p className="text-brass text-lg"> [TIME]</p> 
                 <p className="text-lg"> studied today</p>
             </div>
-            <Link href="/flashcards" className={cn(buttonVariants({ size: "lg" }), "bg-black/20 text-lg hover:bg-black/20 hover:text-brass px-6 h-14 self-center")}>focus</Link>
+            <Link href="/timer" className={cn(buttonVariants({ size: "lg" }), "bg-black/20 text-lg hover:bg-black/20 hover:text-brass px-6 h-14 self-center")}>focus</Link>
         </Card>
          <Card className="flex-1 gap-4">
             {/* <CardHeader>
@@ -37,7 +37,7 @@ export default function Home() {
                 <p className="text-brass text-lg"> [NUMBER]</p> 
                 <p className="text-lg"> flashcards due</p>
             </div>
-            <Link href="/timer" className={cn(buttonVariants({ size: "lg" }), "bg-black/20 text-lg hover:bg-black/20 hover:text-brass px-6 h-14 self-center")}>recall</Link>
+            <Link href="/flashcards" className={cn(buttonVariants({ size: "lg" }), "bg-black/20 text-lg hover:bg-black/20 hover:text-brass px-6 h-14 self-center")}>recall</Link>
         </Card>
       </div>
       <hr className="border-brass/20 my-4" />
