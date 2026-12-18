@@ -2,13 +2,12 @@
 
 import { createContext, useContext, useState, useEffect } from "react"
 
-
-const FOCUS_MS = 15 * 1000
-const REST_MS = 5 * 1000
-
 type Status = "idle" | "focus" | "paused" | "break"
 type FocusTimerContextValue = {
     status: Status,
+    focusMs: number,
+    restMs: number,
+    topicId: number | null,
     remaining: number,
     studiedToday: number,
     overtime: number,
@@ -20,6 +19,9 @@ type FocusTimerContextValue = {
     handleResume: () => void,
     handleBreak: () => void,
     handleStop: () => void,
+    setFocusMs: (ms: number) => void,
+    setRestMs: (ms: number) => void,
+    setTopicId: (topic: number | null) => void,
 }
 
 const TimerContext = createContext<FocusTimerContextValue | null>(null);
@@ -29,6 +31,9 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
     const [pausedRem, setPausedRem] = useState<number | null>(null);
     const [now, setNow] = useState<number>(0);
     const [status, setStatus] = useState<Status>("idle");
+    const [focusMs, setFocusMs] = useState<number>(2 * 60 * 60 * 1000);
+    const [restMs, setRestMs] = useState<number>(15 * 60 * 1000);
+    const [topicId, setTopicId] = useState<number | null>(null);
     const [studiedMs, setStudiedMs] = useState<number>(0);
     const [focusStartedAt, setFocusStartedAt] = useState<number | null>(null);
 
@@ -42,14 +47,14 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
     }
 
     function handleStart () {
-        setEndTime( Date.now() + FOCUS_MS );
+        setEndTime( Date.now() + focusMs );
         setNow( Date.now() );
         setStatus( "focus" );
         setFocusStartedAt( Date.now() );
     }
 
     function handleBreak () {
-        setEndTime( Date.now() + REST_MS );
+        setEndTime( Date.now() + restMs );
         setNow( Date.now() );
         setStatus( "break" );
         endFocusStretch();
@@ -96,24 +101,24 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
 
     switch (status) {
         case "idle":
-            remaining = FOCUS_MS;
+            remaining = focusMs;
             studiedToday = studiedMs;
             progress = 1;
             break;
         case "focus":
             remaining = Math.max(0, (endTime ?? 0) - now);
             studiedToday = studiedMs + (now - (focusStartedAt ?? 0));
-            progress = remaining / FOCUS_MS;
+            progress = remaining / focusMs;
             break;
         case "break":
             remaining = Math.max(0, (endTime ?? 0) - now);
             studiedToday = studiedMs;
-            progress = remaining / REST_MS;
+            progress = remaining / restMs;
             break;
         case "paused":
             remaining = pausedRem ?? 0;
             studiedToday = studiedMs;
-            progress = remaining / FOCUS_MS;
+            progress = remaining / focusMs;
             break;
         default:
             remaining = 0;
@@ -122,7 +127,7 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
     }
 
     return (
-        <TimerContext.Provider value={{ status, remaining, studiedToday, overtime, progress, isOvertime, isBreakOver, handleStart, handlePause, handleResume, handleBreak, handleStop}}>
+        <TimerContext.Provider value={{ status, focusMs, restMs, topicId, remaining, studiedToday, overtime, progress, isOvertime, isBreakOver, handleStart, handlePause, handleResume, handleBreak, handleStop, setFocusMs, setRestMs, setTopicId}}>
             {children}
         </TimerContext.Provider>
     );
