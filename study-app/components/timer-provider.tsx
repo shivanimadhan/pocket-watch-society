@@ -3,8 +3,8 @@
 import { createContext, useContext, useState, useEffect } from "react"
 
 
-const FOCUS_MS = 2 * 60 * 60 * 1000
-const REST_MS = 15 * 60 * 1000
+const FOCUS_MS = 15 * 1000
+const REST_MS = 5 * 1000
 
 type Status = "idle" | "focus" | "paused" | "break"
 type FocusTimerContextValue = {
@@ -12,6 +12,7 @@ type FocusTimerContextValue = {
     remaining: number,
     studiedToday: number,
     overtime: number,
+    progress: number,
     isOvertime: boolean,
     isBreakOver: boolean,
     handleStart: () => void,
@@ -88,6 +89,7 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
 
     let remaining: number;
     let studiedToday: number;
+    let progress: number;
     const isOvertime = status === "focus" && endTime !== null && now > endTime;
     const overtime = isOvertime ? (now - (endTime ?? 0)) : 0;
     const isBreakOver = status === "break" && endTime !== null && now >= endTime
@@ -96,26 +98,31 @@ export function TimerProvider ( { children }: { children: React.ReactNode }) {
         case "idle":
             remaining = FOCUS_MS;
             studiedToday = studiedMs;
+            progress = 1;
             break;
         case "focus":
             remaining = Math.max(0, (endTime ?? 0) - now);
             studiedToday = studiedMs + (now - (focusStartedAt ?? 0));
+            progress = remaining / FOCUS_MS;
             break;
         case "break":
             remaining = Math.max(0, (endTime ?? 0) - now);
             studiedToday = studiedMs;
+            progress = remaining / REST_MS;
             break;
         case "paused":
             remaining = pausedRem ?? 0;
             studiedToday = studiedMs;
+            progress = remaining / FOCUS_MS;
             break;
         default:
             remaining = 0;
             studiedToday = studiedMs;
+            progress = 1;
     }
 
     return (
-        <TimerContext.Provider value={{ status, remaining, studiedToday, overtime, isOvertime, isBreakOver, handleStart, handlePause, handleResume, handleBreak, handleStop}}>
+        <TimerContext.Provider value={{ status, remaining, studiedToday, overtime, progress, isOvertime, isBreakOver, handleStart, handlePause, handleResume, handleBreak, handleStop}}>
             {children}
         </TimerContext.Provider>
     );
